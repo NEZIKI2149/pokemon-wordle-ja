@@ -44,23 +44,28 @@ function renderSuggestions() {
   $("#assist").setAttribute("aria-expanded", String(!panel.hidden));
   $("#assist").textContent = panel.hidden ? "補助" : "補助を閉じる";
   if (panel.hidden) return;
-  const prefix = normalize($("#word").value);
-  if (!prefix) {
-    panel.textContent = "名前の先頭の文字を入力してください。";
-    return;
-  }
-  for (const name of words.filter(word => word.startsWith(prefix))) {
+  const clues = game.guesses.map(guess => ({
+    guess, pattern: judge(game.answer, guess).join(",")
+  }));
+  const candidates = words.filter(name => clues.every(({guess, pattern}) =>
+    judge(name, guess).join(",") === pattern
+  ));
+  const heading = document.createElement("strong");
+  heading.textContent = "答えの候補（" + candidates.length + "件）";
+  panel.append(heading);
+  panel.scrollTop = 0;
+  for (const name of candidates) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = name;
     button.onclick = () => {
       $("#word").value = name;
-      renderSuggestions();
+
       $("#word").focus();
     };
     panel.append(button);
   }
-  if (!panel.childElementCount) panel.textContent = "候補がありません。";
+
 }
 $("#assist").onclick = () => {
   if (refreshDay() || over()) return;
@@ -70,9 +75,8 @@ $("#assist").onclick = () => {
     save();
   }
   renderSuggestions();
-  $("#word").focus();
 };
-$("#word").oninput = renderSuggestions;
+
 function render() {
   renderSuggestions();
   $("#daily").setAttribute("aria-pressed", mode === "daily");

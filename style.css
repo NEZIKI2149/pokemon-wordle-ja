@@ -5,3 +5,4 @@
 #assist[aria-expanded="true"] {background:#e4eddb;border-color:#64876f}
 #suggestions {display:flex;flex-wrap:wrap;gap:6px;max-height:10rem;overflow:auto;margin-top:8px;padding:8px;background:#f5f6ef;border-radius:8px;font-size:.9rem}
 #suggestions button {padding:6px 10px}
+#suggestions strong {flex-basis:100%}
