@@ -2,6 +2,7 @@ import {words} from "./words.js";
 import {normalize, judge, japanDay} from "./rules.js";
 const $ = s => document.querySelector(s);
 const names = new Set(words);
+const officialNames = new Map(words.map(name => [normalize(name), name]));
 const icons = {exact:"●", near:"▲", miss:"−"};
 const colors = {exact:"🟩", near:"🟨", miss:"⬜"};
 const labels = {exact:"位置一致", near:"位置違い", miss:"一致なし"};
@@ -124,9 +125,10 @@ $("#word").onkeydown = e => {
 $("form").onsubmit = e => {
   e.preventDefault();
   if (refreshDay() || over()) return;
-  const name = normalize($("#word").value);
+  const input = normalize($("#word").value);
+  const name = officialNames.get(input);
   if (!names.has(name)) {
-    $("#status").textContent = name.length === 5 ? "第1〜第6世代のポケモン名を入力してください。" : "5文字の名前を入力してください。";
+    $("#status").textContent = input.length === 5 ? "第1〜第6世代のポケモン名を入力してください。" : "5文字の名前を入力してください。";
     $("#word").focus();
     return;
   }
