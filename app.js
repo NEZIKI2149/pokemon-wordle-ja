@@ -1,0 +1,103 @@
+import {words} from "./words.js";
+import {normalize, judge, japanDay} from "./rules.js";
+const $ = s => document.querySelector(s);
+const names = new Set(words);
+const icons = {exact:"●", near:"▲", miss:"−"};
+const colors = {exact:"🟩", near:"🟨", miss:"⬜"};
+const labels = {exact:"位置一致", near:"位置違い", miss:"一致なし"};
+let mode = "daily", day, game;
+// A fixed order shared by all devices; each cycle covers the entire dictionary.
+const order = [...words];
+let seed = 5791;
+for (let i = order.length - 1; i > 0; i--) {
+  seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+  const j = seed % (i + 1);
+  [order[i], order[j]] = [order[j], order[i]];
+}
+const dailyAnswer = () => order[Math.floor(Date.parse(day) / 86400000) % order.length];
+const key = () => "pw-ja-v1-" + mode;
+function save() { try {localStorage.setItem(key(), JSON.stringify(game));} catch {} }
+function load(fresh = false) {
+  day = japanDay();
+  let prior;
+  try {prior = JSON.parse(localStorage.getItem(key()));} catch {}
+  if (!fresh && prior && names.has(prior.answer) && Array.isArray(prior.guesses) &&
+      prior.guesses.length <= 10 && prior.guesses.every(n => names.has(n)) &&
+      (mode === "practice" || (prior.day === day && prior.answer === dailyAnswer()))) {
+    game = prior;
+  } else {
+    const pool = words.filter(n => n !== dailyAnswer() && n !== prior?.answer);
+    game = {day, answer:mode === "daily" ? dailyAnswer() : pool[Math.floor(Math.random()*pool.length)], guesses:[]};
+    save();
+  }
+  $("#word").value = "";
+  render();
+}
+const won = () => game.guesses.includes(game.answer);
+const over = () => won() || game.guesses.length >= 10;
+function render() {
+  $("#daily").setAttribute("aria-pressed", mode === "daily");
+  $("#practice").setAttribute("aria-pressed", mode === "practice");
+  $("#title").textContent = mode === "daily" ? "今日の問題" : "練習問題";
+  $("#date").textContent = mode === "daily" ? day.replaceAll("-", " / ") : "ランダム出題";
+  $("#count").textContent = game.guesses.length + " / 10 回";
+  $("#board").replaceChildren();
+  for (let i = 0; i < 10; i++) {
+    const guess = game.guesses[i], row = document.createElement("div");
+    row.className = "row" + (!over() && i === game.guesses.length ? " current" : "");
+    row.setAttribute("role","listitem");
+    const marks = guess ? judge(game.answer,guess) : [];
+    row.setAttribute("aria-label", guess ? (i+1)+"回目 "+[...guess].map((c,j)=>c+" "+labels[marks[j]]).join("、") : (i+1)+"行目 空欄");
+    for (let j = 0; j < 5; j++) {
+      const tile = document.createElement("span");
+      tile.className = "tile " + (marks[j] || "");
+      tile.setAttribute("aria-hidden","true");
+      if (guess) {
+        tile.textContent = guess[j];
+        const mark = document.createElement("b");
+        mark.textContent = icons[marks[j]];
+        tile.append(mark);
+      }
+      row.append(tile);
+    }
+    $("#board").append(row);
+  }
+  $("form").hidden = over();
+  $("#share").hidden = !over();
+  $("#next").hidden = mode !== "practice" || !over();
+  $("#status").textContent = over() ? (won() ? game.guesses.length+"回で正解！ " : "正解は ") + game.answer : "";
+}
+for (const m of ["daily","practice"]) $("#"+m).onclick = () => {mode=m; load();};
+function refreshDay() {
+  if (mode === "daily" && day !== japanDay()) { load(); return true; }
+  return false;
+}
+setInterval(refreshDay,1000);
+window.addEventListener("focus",refreshDay);
+window.addEventListener("storage", e => {if(e.key === key()) load();});
+$("#word").onkeydown = e => {
+  if (e.key === "Enter" && (e.isComposing || e.keyCode === 229)) e.preventDefault();
+};
+$("form").onsubmit = e => {
+  e.preventDefault();
+  if (refreshDay() || over()) return;
+  const name = normalize($("#word").value);
+  if (!names.has(name)) {
+    $("#status").textContent = name.length === 5 ? "第1〜第6世代のポケモン名を入力してください。" : "5文字の名前を入力してください。";
+    $("#word").focus();
+    return;
+  }
+  game.guesses.push(name);
+  save(); render();
+  $("#word").value = "";
+  if (!over()) $("#word").focus();
+};
+$("#next").onclick = () => load(true);
+$("#help").onclick = () => $("dialog").showModal();
+$("#close").onclick = () => $("dialog").close();
+$("#share").onclick = async () => {
+  const title = "ポケモンワードル "+(mode === "daily" ? day : "練習")+" "+(won()?game.guesses.length:"X")+"/10";
+  const result = [title,...game.guesses.map(g=>judge(game.answer,g).map(m=>colors[m]).join(""))].join("\n");
+  try {await navigator.clipboard.writeText(result); $("#status").textContent="結果をコピーしました。";} catch {window.prompt("結果をコピーしてください",result);}
+};
+load();
