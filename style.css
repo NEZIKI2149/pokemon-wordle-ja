@@ -15,3 +15,13 @@
 .key-row button {flex:1 1 0;max-width:10%;min-width:0;height:33px;padding:0;font:600 .94rem system-ui;touch-action:manipulation}
 .key-row:last-child button {max-width:16%}
 #submit {width:100%;margin-top:8px;color:white;background:#245643}
+.key-row:nth-child(3) {justify-content:flex-end}
+@media (max-width:690px) {
+  #keyboard {
+    width:100vw;
+    margin-inline-start:calc(50% - 50vw);
+    padding-inline:max(2px, env(safe-area-inset-left)) max(2px, env(safe-area-inset-right));
+  }
+  .key-row button {height:39px;max-width:calc((100% - 27px) / 10)}
+  .key-row:last-child button {max-width:16%}
+}

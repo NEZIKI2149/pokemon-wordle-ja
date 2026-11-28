@@ -34,13 +34,13 @@ export function setupKeyboard(input, keyboard) {
   });
   input.addEventListener("compositionend", convertInput);
 
-  for (const keys of ["qwertyuiop", "asdfghjkl", "zxcvbnm-", "♀♂2⌫"]) {
+  for (const keys of ["qwertyuiop", "asdfghjkl", "zxcvbnm-⌫", "♀♂2"]) {
     const row = document.createElement("div");
     row.className = "key-row";
     for (const key of keys) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = key.toUpperCase();
+      button.textContent = key === "-" ? "ー" : key.toUpperCase();
       if (key === "⌫") button.setAttribute("aria-label", "1文字削除");
       if (key === "-") button.setAttribute("aria-label", "長音 ー");
       button.addEventListener("mousedown", event => event.preventDefault());
