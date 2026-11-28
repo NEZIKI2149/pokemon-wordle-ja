@@ -5,6 +5,7 @@ const names = new Set(words);
 const icons = {exact:"●", near:"▲", miss:"−"};
 const colors = {exact:"🟩", near:"🟨", miss:"⬜"};
 const labels = {exact:"位置一致", near:"位置違い", miss:"一致なし"};
+let assistOpen = false;
 let mode = "daily", day, game;
 // A fixed order shared by all devices; each cycle covers the entire dictionary.
 const order = [...words];
@@ -18,6 +19,7 @@ const dailyAnswer = () => order[Math.floor(Date.parse(day) / 86400000) % order.l
 const key = () => "pw-ja-v1-" + mode;
 function save() { try {localStorage.setItem(key(), JSON.stringify(game));} catch {} }
 function load(fresh = false) {
+  assistOpen = false;
   day = japanDay();
   let prior;
   try {prior = JSON.parse(localStorage.getItem(key()));} catch {}
@@ -35,7 +37,44 @@ function load(fresh = false) {
 }
 const won = () => game.guesses.includes(game.answer);
 const over = () => won() || game.guesses.length >= 10;
+function renderSuggestions() {
+  const panel = $("#suggestions");
+  panel.replaceChildren();
+  panel.hidden = !assistOpen || over();
+  $("#assist").setAttribute("aria-expanded", String(!panel.hidden));
+  $("#assist").textContent = panel.hidden ? "補助" : "補助を閉じる";
+  if (panel.hidden) return;
+  const prefix = normalize($("#word").value);
+  if (!prefix) {
+    panel.textContent = "名前の先頭の文字を入力してください。";
+    return;
+  }
+  for (const name of words.filter(word => word.startsWith(prefix))) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name;
+    button.onclick = () => {
+      $("#word").value = name;
+      renderSuggestions();
+      $("#word").focus();
+    };
+    panel.append(button);
+  }
+  if (!panel.childElementCount) panel.textContent = "候補がありません。";
+}
+$("#assist").onclick = () => {
+  if (refreshDay() || over()) return;
+  assistOpen = !assistOpen;
+  if (assistOpen && !game.assistUsed) {
+    game.assistUsed = true;
+    save();
+  }
+  renderSuggestions();
+  $("#word").focus();
+};
+$("#word").oninput = renderSuggestions;
 function render() {
+  renderSuggestions();
   $("#daily").setAttribute("aria-pressed", mode === "daily");
   $("#practice").setAttribute("aria-pressed", mode === "practice");
   $("#title").textContent = mode === "daily" ? "今日の問題" : "練習問題";
@@ -88,15 +127,16 @@ $("form").onsubmit = e => {
     return;
   }
   game.guesses.push(name);
-  save(); render();
+  save();
   $("#word").value = "";
+  render();
   if (!over()) $("#word").focus();
 };
 $("#next").onclick = () => load(true);
 $("#help").onclick = () => $("dialog").showModal();
 $("#close").onclick = () => $("dialog").close();
 $("#share").onclick = async () => {
-  const title = "ポケモンワードル "+(mode === "daily" ? day : "練習")+" "+(won()?game.guesses.length:"X")+"/10";
+  const title = "ポケモンワードル "+(mode === "daily" ? day : "練習")+" "+(won()?game.guesses.length:"X")+"/10"+(game.assistUsed ? " 補助モードあり" : "");
   const result = [title,...game.guesses.map(g=>judge(game.answer,g).map(m=>colors[m]).join(""))].join("\n");
   try {await navigator.clipboard.writeText(result); $("#status").textContent="結果をコピーしました。";} catch {window.prompt("結果をコピーしてください",result);}
 };

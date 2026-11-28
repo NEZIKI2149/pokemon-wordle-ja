@@ -12,8 +12,8 @@
 <small>第1〜第6世代 ｜ 5文字 ｜ 10回まで</small></aside>
 <section class="game"><div class="head"><div><div id="date"></div><h2 id="title"></h2></div><span id="count"></span></div>
 <div id="board" role="list" aria-label="回答履歴"></div>
-<form novalidate><label for="word">ポケモンの名前</label><div class="entry"><input id="word" placeholder="例：ピカチュウ" autocomplete="off" autocapitalize="off" spellcheck="false"><button>回答する</button></div></form>
+<form novalidate><div class="assist-heading"><label for="word">ポケモンの名前</label><button type="button" id="assist" aria-controls="suggestions" aria-expanded="false">補助</button></div><div class="entry"><input id="word" placeholder="例：ピカチュウ" autocomplete="off" autocapitalize="off" spellcheck="false"><button>回答する</button></div><div id="suggestions" aria-label="入力候補" hidden></div></form>
 <div id="status" role="status"></div><div class="actions"><button id="share" hidden>結果をコピー</button><button id="next" hidden>次の練習問題</button></div></section></main>
 <footer>非公式ファンゲーム</footer>
-<dialog><h2>遊び方</h2><p>第1〜第6世代で初登場した、5文字のポケモン名を入力します。ひらがなでも回答できます。</p><p>● は文字と位置が一致、▲ は位置違い、− は一致なしです。同じ文字は位置が合うものから、正解に含まれる個数だけ判定します。</p><p>小さい「ッ」「ュ」や「ー」も1マスです。10回以内に正解するとクリアです。</p><p>日替わりは日本時間の午前0時に更新。練習は何問でも遊べます。</p><button id="close">閉じる</button></dialog>
+<dialog><h2>遊び方</h2><p>第1〜第6世代で初登場した、5文字のポケモン名を入力します。ひらがなでも回答できます。</p><p>● は文字と位置が一致、▲ は位置違い、− は一致なしです。同じ文字は位置が合うものから、正解に含まれる個数だけ判定します。</p><p>小さい「ッ」「ュ」や「ー」も1マスです。10回以内に正解するとクリアです。</p><p>「補助」を開くと、入力した文字で始まる名前を選べます。一度でも開くと、その問題の共有結果に「補助モードあり」と記載されます。</p><p>日替わりは日本時間の午前0時に更新。練習は何問でも遊べます。</p><button id="close">閉じる</button></dialog>
 <script type="module" src="app.js"></script></body></html>
