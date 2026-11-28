@@ -10,18 +10,38 @@
 
 .round-tools {display:grid;justify-items:end;gap:6px}
 #word {display:block;width:100%;margin-top:5px}
-#keyboard {margin:8px 0}
-.key-row {display:flex;justify-content:center;gap:3px;margin:3px 0}
-.key-row button {flex:1 1 0;max-width:10%;min-width:0;height:33px;padding:0;font:600 .94rem system-ui;touch-action:manipulation}
-.key-row:last-child button {max-width:16%}
-#submit {width:100%;margin-top:8px;color:white;background:#245643}
+#keyboard {
+  --key-gap:4px;
+  --letter-width:calc((100% - 9 * var(--key-gap)) / 10);
+  margin:8px 0;
+}
+.key-row {
+  display:flex;
+  justify-content:center;
+  gap:var(--key-gap);
+  margin:5px 0;
+}
+.key-row button {
+  flex:0 0 var(--letter-width);
+  min-width:0;
+  height:clamp(46px, 13vw, 74px);
+  border:0;
+  border-radius:4px;
+  background:#d5d9da;
+  color:#182025;
+  padding:0;
+  font:700 1.06rem system-ui;
+  touch-action:manipulation;
+}
+.key-row button:active {background:#abb5b9}
 .key-row:nth-child(3) {justify-content:flex-end}
+.key-row:nth-child(3) button:last-child {flex-basis:calc(1.5 * var(--letter-width))}
+.key-row:last-child button {flex-basis:16%;height:34px}
+#submit {width:100%;margin-top:8px;color:white;background:#245643}
 @media (max-width:690px) {
   #keyboard {
     width:auto;
     margin-inline:calc(0px - var(--game-inset));
     padding-inline:max(2px, env(safe-area-inset-left)) max(2px, env(safe-area-inset-right));
   }
-  .key-row button {height:39px;max-width:calc((100% - 27px) / 10)}
-  .key-row:last-child button {max-width:16%}
 }

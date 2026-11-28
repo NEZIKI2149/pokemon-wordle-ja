@@ -34,7 +34,7 @@ export function setupKeyboard(input, keyboard) {
   });
   input.addEventListener("compositionend", convertInput);
 
-  for (const keys of ["qwertyuiop", "asdfghjkl", "zxcvbnm-⌫", "♀♂2"]) {
+  for (const keys of ["qwertyuiop", "asdfghjkl", "zxcvbnm⌫", "♂♀2-"]) {
     const row = document.createElement("div");
     row.className = "key-row";
     for (const key of keys) {
