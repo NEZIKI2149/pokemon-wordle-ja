@@ -7,3 +7,11 @@
 #suggestions button {padding:6px 10px}
 #suggestions strong {flex-basis:100%}
 #assist:disabled {cursor:default;color:#526155;background:#eef0e9}
+
+.round-tools {display:grid;justify-items:end;gap:6px}
+#word {display:block;width:100%;margin-top:5px}
+#keyboard {margin:8px 0}
+.key-row {display:flex;justify-content:center;gap:3px;margin:3px 0}
+.key-row button {flex:1 1 0;max-width:10%;min-width:0;height:33px;padding:0;font:600 .94rem system-ui;touch-action:manipulation}
+.key-row:last-child button {max-width:16%}
+#submit {width:100%;margin-top:8px;color:white;background:#245643}

@@ -1,6 +1,8 @@
+import {setupKeyboard, finishWord} from "./keyboard.js";
 import {words} from "./words.js";
 import {normalize, judge, japanDay} from "./rules.js";
 const $ = s => document.querySelector(s);
+setupKeyboard($("#word"), $("#keyboard"));
 const names = new Set(words);
 const officialNames = new Map(words.map(name => [normalize(name), name]));
 const icons = {exact:"●", near:"▲", miss:"−"};
@@ -44,6 +46,7 @@ function renderSuggestions() {
   panel.replaceChildren();
   panel.hidden = !assistOpen || over() || assistSpent();
   const toggle = $("#assist");
+  toggle.hidden = over();
   toggle.disabled = Boolean(assistSpent());
   toggle.setAttribute("aria-expanded", String(!panel.hidden));
   if (toggle.disabled) toggle.textContent = "補助 使用済み";
@@ -82,6 +85,7 @@ $("#assist").onclick = () => {
     save();
   }
   renderSuggestions();
+  if (assistOpen) $("#suggestions").scrollIntoView({block:"nearest"});
 };
 
 function render() {
@@ -131,7 +135,7 @@ $("#word").onkeydown = e => {
 $("form").onsubmit = e => {
   e.preventDefault();
   if (refreshDay() || over()) return;
-  const input = normalize($("#word").value);
+  const input = normalize(finishWord($("#word").value));
   const name = officialNames.get(input);
   if (!names.has(name)) {
     $("#status").textContent = input.length === 5 ? "第1〜第6世代のポケモン名を入力してください。" : "5文字の名前を入力してください。";
