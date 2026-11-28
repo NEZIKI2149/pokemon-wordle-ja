@@ -38,12 +38,17 @@ function load(fresh = false) {
 }
 const won = () => game.guesses.includes(game.answer);
 const over = () => won() || game.guesses.length >= 10;
+const assistSpent = () => game.assistUsed && game.assistAt !== game.guesses.length;
 function renderSuggestions() {
   const panel = $("#suggestions");
   panel.replaceChildren();
-  panel.hidden = !assistOpen || over();
-  $("#assist").setAttribute("aria-expanded", String(!panel.hidden));
-  $("#assist").textContent = panel.hidden ? "補助" : "補助を閉じる";
+  panel.hidden = !assistOpen || over() || assistSpent();
+  const toggle = $("#assist");
+  toggle.disabled = Boolean(assistSpent());
+  toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  if (toggle.disabled) toggle.textContent = "補助 使用済み";
+  else if (!panel.hidden) toggle.textContent = "候補を閉じる";
+  else toggle.textContent = game.assistUsed ? "候補を見返す" : "補助（残り1回）";
   if (panel.hidden) return;
   const clues = game.guesses.map(guess => ({
     guess, pattern: judge(game.answer, guess).join(",")
@@ -69,10 +74,11 @@ function renderSuggestions() {
 
 }
 $("#assist").onclick = () => {
-  if (refreshDay() || over()) return;
+  if (refreshDay() || over() || assistSpent()) return;
   assistOpen = !assistOpen;
   if (assistOpen && !game.assistUsed) {
     game.assistUsed = true;
+    game.assistAt = game.guesses.length;
     save();
   }
   renderSuggestions();
@@ -132,6 +138,7 @@ $("form").onsubmit = e => {
     $("#word").focus();
     return;
   }
+  assistOpen = false;
   game.guesses.push(name);
   save();
   $("#word").value = "";
