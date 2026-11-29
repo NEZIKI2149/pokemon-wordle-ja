@@ -153,8 +153,16 @@ $("#next").onclick = () => load(true);
 $("#help").onclick = () => $("dialog").showModal();
 $("#close").onclick = () => $("dialog").close();
 $("#share").onclick = async () => {
-  const title = "ポケモンワードル "+(mode === "daily" ? day : "練習")+" "+(won()?game.guesses.length:"X")+"/10"+(game.assistUsed ? " 補助モードあり" : "");
-  const result = [title,...game.guesses.map(g=>judge(game.answer,g).map(m=>colors[m]).join(""))].join("\n");
+  const title = "ポケモンワードル "+(mode === "daily" ? day : "練習")+" "+(won()?game.guesses.length:"X")+"/10";
+  const rows = game.guesses.map(guess => judge(game.answer, guess).map(mark => colors[mark]).join(""));
+  if (game.assistUsed) {
+    if (Number.isInteger(game.assistAt) && game.assistAt >= 0 && game.assistAt < rows.length) {
+      rows.splice(game.assistAt, 0, "── 補助ボタンを使用 ──");
+    } else {
+      rows.push("補助ボタンを使用（タイミングの記録なし）");
+    }
+  }
+  const result = [title, ...rows].join("\n");
   try {await navigator.clipboard.writeText(result); $("#status").textContent="結果をコピーしました。";} catch {window.prompt("結果をコピーしてください",result);}
 };
 load();
