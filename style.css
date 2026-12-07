@@ -7,6 +7,14 @@
 #suggestions button {padding:6px 10px}
 #suggestions strong {flex-basis:100%}
 #assist:disabled {cursor:default;color:#526155;background:#eef0e9}
+#give-up {margin-top:8px;background:transparent;color:#516858;font-size:.9rem}
+#review {margin:16px 0;padding:14px 16px;border-left:3px solid #64876f;background:#f5f6ef}
+#review h3 {margin:0;font-size:1.2rem}
+#review p {margin:6px 0;line-height:1.6}
+#review summary {cursor:pointer;padding:6px 0}
+#review ol {margin:4px 0;padding-left:2em;line-height:1.8;font-variant-numeric:tabular-nums}
+#give-up-dialog .actions {flex-wrap:wrap}
+#reveal {background:#245643;color:white}
 
 .round-tools {display:grid;justify-items:end;gap:6px}
 #word {border-radius:8px 0 0 8px}

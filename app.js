@@ -22,6 +22,7 @@ const dailyAnswer = () => order[Math.floor(Date.parse(day) / 86400000) % order.l
 const key = () => "pw-ja-v1-" + mode;
 function save() { try {localStorage.setItem(key(), JSON.stringify(game));} catch {} }
 function load(fresh = false) {
+  if ($("#give-up-dialog").open) $("#give-up-dialog").close();
   assistOpen = false;
   day = japanDay();
   let prior;
@@ -39,8 +40,33 @@ function load(fresh = false) {
   render();
 }
 const won = () => game.guesses.includes(game.answer);
-const over = () => won() || game.guesses.length >= 10;
+const gaveUp = () => mode === "practice" && game.gaveUp === true;
+const over = () => won() || game.guesses.length >= 10 || gaveUp();
 const assistSpent = () => game.assistUsed && game.assistAt !== game.guesses.length;
+function remainingAfterGuess(candidates, guess) {
+  const pattern = judge(game.answer, guess).join(",");
+  return candidates.filter(name => judge(name, guess).join(",") === pattern);
+}
+function renderReview() {
+  const review = $("#review");
+  review.hidden = !gaveUp();
+  if (review.hidden) return;
+  $("#review-answer").textContent = "正解は " + game.answer;
+  const history = $("#review-history");
+  history.replaceChildren();
+  let candidates = words;
+  for (const guess of game.guesses) {
+    candidates = remainingAfterGuess(candidates, guess);
+    const item = document.createElement("li");
+    item.textContent = guess + "　残り" + candidates.length + "匹";
+    history.append(item);
+  }
+  $("#review-count").textContent = game.guesses.length
+    ? "判定に合う候補は、全" + words.length + "匹中 " + candidates.length + "匹でした。"
+    : "まだ回答していないので、候補は全" + words.length + "匹です。";
+  $("#review-details").hidden = !game.guesses.length;
+  $("#review-details").open = false;
+}
 function renderSuggestions() {
   const panel = $("#suggestions");
   panel.replaceChildren();
@@ -53,12 +79,7 @@ function renderSuggestions() {
   else if (!panel.hidden) toggle.textContent = "候補を閉じる";
   else toggle.textContent = game.assistUsed ? "候補を見返す" : "補助（残り1回）";
   if (panel.hidden) return;
-  const clues = game.guesses.map(guess => ({
-    guess, pattern: judge(game.answer, guess).join(",")
-  }));
-  const candidates = words.filter(name => clues.every(({guess, pattern}) =>
-    judge(name, guess).join(",") === pattern
-  ));
+  const candidates = game.guesses.reduce(remainingAfterGuess, words);
   const heading = document.createElement("strong");
   heading.textContent = "答えの候補（" + candidates.length + "件）";
   panel.append(heading);
@@ -117,9 +138,11 @@ function render() {
     $("#board").append(row);
   }
   $("form").hidden = over();
+  $("#give-up").hidden = mode !== "practice" || over();
+  renderReview();
   $("#share").hidden = !over();
   $("#next").hidden = mode !== "practice" || !over();
-  $("#status").textContent = over() ? (won() ? game.guesses.length+"回で正解！ " : "正解は ") + game.answer : "";
+  $("#status").textContent = over() && !gaveUp() ? (won() ? game.guesses.length+"回で正解！ " : "正解は ") + game.answer : "";
 }
 for (const m of ["daily","practice"]) $("#"+m).onclick = () => {mode=m; load();};
 function refreshDay() {
@@ -150,18 +173,31 @@ $("form").onsubmit = e => {
   if (!over()) $("#word").focus();
 };
 $("#next").onclick = () => load(true);
+$("#give-up").onclick = () => {
+  if (mode === "practice" && !over()) $("#give-up-dialog").showModal();
+};
+$("#keep-playing").onclick = () => $("#give-up-dialog").close();
+$("#reveal").onclick = () => {
+  $("#give-up-dialog").close();
+  if (mode !== "practice" || over()) return;
+  game.gaveUp = true;
+  save();
+  render();
+  $("#review-answer").focus();
+};
 $("#help").onclick = () => $("dialog").showModal();
 $("#close").onclick = () => $("dialog").close();
 $("#share").onclick = async () => {
   const title = "ポケモンワードル "+(mode === "daily" ? day : "練習")+" "+(won()?game.guesses.length:"X")+"/10";
   const rows = game.guesses.map(guess => judge(game.answer, guess).map(mark => colors[mark]).join(""));
   if (game.assistUsed) {
-    if (Number.isInteger(game.assistAt) && game.assistAt >= 0 && game.assistAt < rows.length) {
+    if (Number.isInteger(game.assistAt) && game.assistAt >= 0 && game.assistAt <= rows.length) {
       rows.splice(game.assistAt, 0, "── 補助ボタンを使用 ──");
     } else {
       rows.push("補助ボタンを使用（タイミングの記録なし）");
     }
   }
+  if (gaveUp()) rows.push(game.guesses.length + "回で終了（ギブアップ）");
   const result = [title, ...rows].join("\n");
   try {await navigator.clipboard.writeText(result); $("#status").textContent="結果をコピーしました。";} catch {window.prompt("結果をコピーしてください",result);}
 };
