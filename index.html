@@ -3,21 +3,27 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#193d36"><title>ポケモンワードル</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=2">
 </head><body>
 <header><div class="bar"><span class="logo" aria-hidden="true">▦</span><strong>ポケモンワードル</strong><button id="help">？ 遊び方</button></div></header>
 <main><aside><h1>ポケモン<br>ワードル<span>。</span></h1><p>文字と位置を手がかりに、<br>5文字のポケモンを当てよう。</p>
 <div class="modes" aria-label="ゲームモード"><button id="daily">日替わり</button><button id="practice">練習</button></div>
-<section class="legend"><h2>判定の見方</h2><p><i class="exact">●</i>文字も位置も一致</p><p><i class="near">▲</i>別の位置にある</p><p><i class="miss">−</i>一致する文字なし</p></section>
 <small>第1〜第6世代 ｜ 5文字 ｜ 10回まで</small></aside>
-<section class="game"><div class="head"><div><div id="date"></div><h2 id="title"></h2></div><div class="round-tools"><span id="count"></span><button type="button" id="assist" aria-controls="suggestions" aria-expanded="false">補助（残り1回）</button></div></div>
+<section class="game"><div class="head"><div><div id="date"></div><h2 id="title" tabindex="-1"></h2></div><div class="round-tools"><span id="count"></span><button type="button" id="assist" aria-controls="suggestions" aria-expanded="false">補助（残り1回）</button></div></div>
 <div id="board" role="list" aria-label="回答履歴"></div>
+<ul class="legend" aria-label="判定の見方">
+  <li><span class="exact" aria-hidden="true">●</span>位置一致</li>
+  <li><span class="near" aria-hidden="true">▲</span>位置違い</li>
+  <li><span class="miss" aria-hidden="true">−</span>一致なし</li>
+</ul>
+<p id="turn-feedback" class="feedback" role="status"></p>
 <form novalidate>
 <label for="word">ポケモンの名前</label>
 <div class="entry">
-<input id="word" placeholder="例：ピカチュウ" autocomplete="off" autocapitalize="off" spellcheck="false">
+<input id="word" placeholder="例：ピカチュウ" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="input-error">
 <button id="submit" type="submit">回答する</button>
 </div>
+<p id="input-error" class="feedback" role="alert"></p>
 <div id="suggestions" aria-label="答えの候補" hidden></div>
 <div id="keyboard" role="group" aria-label="ローマ字キーボード"></div>
 </form>
@@ -27,7 +33,10 @@
   <p id="review-count"></p>
   <details id="review-details"><summary>回答ごとの残り候補</summary><ol id="review-history"></ol></details>
 </section>
-<div id="status" role="status"></div><div class="actions"><button id="share" hidden>結果をコピー</button><button id="next" hidden>次の練習問題</button></div></section></main>
+<p id="round-result" class="feedback" tabindex="-1"></p>
+<div class="actions"><button id="share" hidden>結果をコピー</button><button id="next" hidden>次の練習問題</button></div>
+<p id="copy-status" class="feedback" role="status"></p>
+</section></main>
 <footer>非公式ファンゲーム</footer>
 <dialog><h2>遊び方</h2><p>第1〜第6世代で初登場した、5文字のポケモン名を入力します。ひらがなでも回答できます。ローマ字入力では ze → ゼ、chu → チュ、nn → ン、- → ー。ポリゴンＺの末尾は Z を入力してください。</p><p>● は文字と位置が一致、▲ は位置違い、− は一致なしです。同じ文字は位置が合うものから、正解に含まれる個数だけ判定します。</p><p>小さい「ッ」「ュ」や「ー」も1マスです。10回以内に正解するとクリアです。</p><p>補助は1問につき1回です。押した時点の判定に合う候補をすべて表示します。候補はタップで入力でき、次の回答を確定するまで何度でも見返せます。共有結果には、ボタンを押した位置に「── 補助ボタンを使用 ──」が入ります。</p><p>日替わりは日本時間の午前0時に更新。練習は何問でも遊べます。</p><button id="close">閉じる</button></dialog>
 <dialog id="give-up-dialog" aria-labelledby="give-up-title">
@@ -35,4 +44,4 @@
   <p>練習を終了し、正解と残りの候補数を表示します。</p>
   <div class="actions"><button id="keep-playing" autofocus>続ける</button><button id="reveal">諦めて答えを見る</button></div>
 </dialog>
-<script type="module" src="app.js"></script></body></html>
+<script type="module" src="app.js?v=2"></script></body></html>

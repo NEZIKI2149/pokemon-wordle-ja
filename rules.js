@@ -1,5 +1,7 @@
 export function normalize(input) {
-  return input.trim().normalize("NFKC").replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96));
+  return input.trim().normalize("NFKC")
+    .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96))
+    .replace(/z/g, "Z");
 }
 export function judge(answer, guess) {
   const result = Array(5).fill("miss");

@@ -1,13 +1,19 @@
 import {toKatakana} from "./vendor/wanakana/esm/index.js";
 
+const kanaMapping = {tcha:"っちゃ", tchi:"っち", tchu:"っちゅ", tche:"っちぇ", tcho:"っちょ"};
+
 function convert(text, composing) {
-  return text.replace(/[a-z'-]+/gi, run =>
-    toKatakana(run.toLowerCase(), {IMEMode: composing ? "toKatakana" : false})
-  );
+  return text.replace(/[a-zＡ-Ｚａ-ｚ'＇－-]+/gi, run => {
+    const kana = toKatakana(run.normalize("NFKC").toLowerCase(), {
+      IMEMode: "toKatakana",
+      customKanaMapping: kanaMapping
+    });
+    return composing ? kana : kana.replace(/n$/, "ン");
+  });
 }
 
 export function finishWord(text) {
-  return convert(text, false).replace(/ポリゴンz$/i, "ポリゴンＺ");
+  return convert(text, false);
 }
 
 export function setupKeyboard(input, keyboard) {
@@ -49,7 +55,7 @@ export function setupKeyboard(input, keyboard) {
         const end = input.selectionEnd;
         if (key === "⌫" && start === end) start = Math.max(0, start - 1);
         input.setRangeText(key === "⌫" ? "" : key, start, end, "end");
-        convertInput();
+        input.dispatchEvent(new Event("input", {bubbles: true}));
         input.focus({preventScroll:true});
       };
       row.append(button);
