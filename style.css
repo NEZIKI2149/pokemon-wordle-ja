@@ -38,12 +38,17 @@
 .round-tools {display:grid;justify-items:end;gap:6px}
 #picker-mode,.scope {font-size:.88rem;color:#516858}
 #picker-title {margin:6px 0 12px}
-#picker-note {font-size:.95rem;line-height:1.6}
+#picker-mode {line-height:1.5}
+#picker-note {display:grid;font-size:.95rem;line-height:1.6}
+#picker-note span {grid-area:1 / 1}
+#generation-picker[data-mode="daily"] .practice-note,
+#generation-picker[data-mode="practice"] .daily-note {visibility:hidden}
 .gen-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;margin:18px 0 10px;padding:0;min-width:0}
 .gen-options label {display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;border:1px solid #bbc7bb;border-radius:8px;cursor:pointer}
 .gen-options input {flex:none;width:1em;height:1em;margin:0;accent-color:#245643}
 .gen-options label:has(:checked) {background:#e4eddb;border-color:#64876f}
-#select-all,.scope button {padding:6px 10px;font-size:.85rem}
+.selection-tools {display:flex;flex-wrap:wrap;gap:8px}
+.selection-tools button,.scope button {padding:6px 10px;font-size:.85rem}
 .picker-actions,.scope {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .picker-actions {margin-top:18px}
 #pool-count {font-size:.9rem}

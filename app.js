@@ -46,9 +46,7 @@ function showPicker(selected = []) {
   $("#round").hidden = true;
   $("#generation-picker").hidden = false;
   $("#picker-mode").textContent = mode === "daily" ? "日替わり ｜ " + day.replaceAll("-", " / ") : "練習問題";
-  $("#picker-note").textContent = mode === "daily"
-    ? "同じ日に同じ世代を選ぶと、みんな同じ問題に挑戦できます。"
-    : "選んだ世代からランダムで出題します。";
+  $("#generation-picker").dataset.mode = mode;
   for (const box of boxes) box.checked = selected.includes(Number(box.value));
   updatePicker();
 }
@@ -56,6 +54,14 @@ genOptions.onchange = updatePicker;
 $("#select-all").onclick = () => {
   const check = !boxes.every(box => box.checked);
   for (const box of boxes) box.checked = check;
+  updatePicker();
+};
+$("#random-generations").onclick = () => {
+  // Each nonempty combination corresponds to one bit mask, starting at 1.
+  const mask = 1 + Math.floor(Math.random() * (2 ** boxes.length - 1));
+  boxes.forEach((box, index) => {
+    box.checked = (mask & (1 << index)) !== 0;
+  });
   updatePicker();
 };
 $("#start").onclick = () => {

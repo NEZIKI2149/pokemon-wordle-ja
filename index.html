@@ -3,19 +3,25 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#193d36"><title>ポケモンワードル</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=3">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=4">
 </head><body>
 <header><div class="bar"><span class="logo" aria-hidden="true">▦</span><strong>ポケモンワードル</strong><button id="help">？ 遊び方</button></div></header>
 <main><aside><h1>ポケモン<br>ワードル<span>。</span></h1><p>文字と位置を手がかりに、<br>5文字のポケモンを当てよう。</p>
 <div class="modes" aria-label="ゲームモード"><button id="daily">日替わり</button><button id="practice">練習</button></div>
 <small>第1〜第9世代 ｜ 5文字 ｜ 10回まで</small></aside>
 <section class="game">
-<div id="generation-picker">
+<div id="generation-picker" data-mode="daily">
   <div id="picker-mode"></div>
   <h2 id="picker-title" tabindex="-1">出題する世代を選ぶ</h2>
-  <p id="picker-note"></p>
+  <p id="picker-note">
+    <span class="daily-note">同じ日に同じ世代を選ぶと、みんな同じ問題に挑戦できます。</span>
+    <span class="practice-note">選んだ世代からランダムで出題します。</span>
+  </p>
   <fieldset class="gen-options" aria-labelledby="picker-title" id="gen-options"></fieldset>
-  <button type="button" id="select-all">全世代を選択</button>
+  <div class="selection-tools">
+    <button type="button" id="select-all">全世代を選択</button>
+    <button type="button" id="random-generations">世代おまかせ</button>
+  </div>
   <div class="picker-actions"><span id="pool-count" role="status"></span><button type="button" id="start" disabled>この世代で始める</button></div>
 </div>
 <div id="round" hidden><div class="head"><div><div id="date"></div><h2 id="title" tabindex="-1"></h2></div><div class="round-tools"><span id="count"></span><button type="button" id="assist" aria-controls="suggestions" aria-expanded="false">補助（残り1回）</button></div></div>
@@ -54,4 +60,4 @@
   <p>練習を終了し、正解と残りの候補数を表示します。</p>
   <div class="actions"><button id="keep-playing" autofocus>続ける</button><button id="reveal">諦めて答えを見る</button></div>
 </dialog>
-<script type="module" src="app.js?v=3"></script></body></html>
+<script type="module" src="app.js?v=4"></script></body></html>
