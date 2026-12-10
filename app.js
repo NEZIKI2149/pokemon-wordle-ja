@@ -17,7 +17,20 @@ const icons = {exact:"●", near:"▲", miss:"−"};
 const colors = {exact:"🟩", near:"🟨", miss:"⬜"};
 const labels = {exact:"位置一致", near:"位置違い", miss:"一致なし"};
 const markRank = {miss: 0, near: 1, exact: 2};
-const kanaOrder = new Intl.Collator("ja");
+const letterCells = new Map();
+for (const grid of document.querySelectorAll(".kana-grid")) {
+  for (const letter of grid.dataset.letters) {
+    const cell = document.createElement("span");
+    if (letter === " ") {
+      cell.setAttribute("aria-hidden", "true");
+    } else {
+      cell.textContent = letter;
+      cell.setAttribute("role", "img");
+      letterCells.set(letter, cell);
+    }
+    grid.append(cell);
+  }
+}
 let assistOpen = false;
 let mode = "daily", day, game, puzzle;
 const genOptions = $("#gen-options");
@@ -189,14 +202,11 @@ $("#assist").onclick = () => {
 };
 
 function renderLetterSummary(bestMarks) {
-  const hasLetters = bestMarks.size > 0;
-  $("#letter-summary").classList.toggle("has-letters", hasLetters);
-  $("#letter-summary h3").hidden = !hasLetters;
-  const letters = [...bestMarks.keys()].sort(kanaOrder.compare);
-  for (const group of document.querySelectorAll("#letter-summary dd")) {
-    const matching = letters.filter(letter => bestMarks.get(letter) === group.dataset.mark);
-    group.hidden = !hasLetters;
-    group.textContent = matching.join(" ") || "なし";
+  for (const [letter, cell] of letterCells) {
+    const mark = bestMarks.get(letter);
+    cell.className = mark || "unused";
+    cell.dataset.symbol = icons[mark] || "";
+    cell.setAttribute("aria-label", letter + " " + (labels[mark] || "未使用"));
   }
 }
 

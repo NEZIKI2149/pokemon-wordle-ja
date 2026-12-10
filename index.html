@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#193d36"><title>ポケモンワードル</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=5">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=6">
 </head><body>
 <header><div class="bar"><span class="logo" aria-hidden="true">▦</span><strong>ポケモンワードル</strong><button id="help">？ 遊び方</button></div></header>
 <main><aside><h1>ポケモン<br>ワードル<span>。</span></h1><p>文字と位置を手がかりに、<br>5文字のポケモンを当てよう。</p>
@@ -27,14 +27,22 @@
 <div id="round" hidden><div class="head"><div><div id="date"></div><h2 id="title" tabindex="-1"></h2></div><div class="round-tools"><span id="count"></span><button type="button" id="assist" aria-controls="suggestions" aria-expanded="false">補助（残り1回）</button></div></div>
 <div class="scope"><span id="scope-label"></span><button type="button" id="change-generations">世代を変更</button></div>
 <div id="board" role="list" aria-label="回答履歴"></div>
-<section id="letter-summary" aria-label="判定の見方と使った文字">
-  <h3 hidden>使った文字</h3>
-  <dl class="legend">
-    <div><dt><span class="exact" aria-hidden="true">●</span>位置一致</dt><dd data-mark="exact"></dd></div>
-    <div><dt><span class="near" aria-hidden="true">▲</span>位置違い</dt><dd data-mark="near"></dd></div>
-    <div><dt><span class="miss" aria-hidden="true">−</span>一致なし</dt><dd data-mark="miss"></dd></div>
-  </dl>
-</section>
+<ul class="legend" aria-label="判定の見方">
+  <li><span class="unused" aria-hidden="true"></span>未使用</li>
+  <li><span class="exact" aria-hidden="true">●</span>位置一致</li>
+  <li><span class="near" aria-hidden="true">▲</span>位置違い</li>
+  <li><span class="miss" aria-hidden="true">−</span>一致なし</li>
+</ul>
+<details id="letter-summary" open>
+  <summary>文字の判定表</summary>
+  <div class="kana-groups">
+    <div class="kana-wide"><h3>清音</h3><div class="kana-grid" data-letters="アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤ ユ ヨラリルレロワヲン"></div></div>
+    <div class="voiced-kana"><h3>濁音</h3><div class="kana-grid" data-letters="ガギグゲゴザジズゼゾダヂヅデドバビブベボヴ"></div></div>
+    <div><h3>半濁音</h3><div class="kana-grid" data-letters="パピプペポ"></div></div>
+    <div><h3>小さい文字</h3><div class="kana-grid" data-letters="ァィゥェォャュョッヮヵヶ"></div></div>
+    <div><h3>長音・記号など</h3><div class="kana-grid" data-letters="ー♂♀２Ｚ"></div></div>
+  </div>
+</details>
 <p id="turn-feedback" class="feedback" role="status"></p>
 <form novalidate>
 <label for="word">ポケモンの名前（全世代から回答可）</label>
@@ -63,4 +71,4 @@
   <p>練習を終了し、正解と残りの候補数を表示します。</p>
   <div class="actions"><button id="keep-playing" autofocus>続ける</button><button id="reveal">諦めて答えを見る</button></div>
 </dialog>
-<script type="module" src="app.js?v=5"></script></body></html>
+<script type="module" src="app.js?v=6"></script></body></html>
