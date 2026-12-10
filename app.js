@@ -1,5 +1,6 @@
 import {setupKeyboard, finishWord} from "./keyboard.js?v=2";
-import {words} from "./words.js";
+import {allWords, generationWords} from "./words.js?v=3";
+import {generations, createPuzzle} from "./puzzles.js";
 import {normalize, judge, japanDay} from "./rules.js?v=2";
 const $ = s => document.querySelector(s);
 const wordInput = $("#word");
@@ -10,37 +11,101 @@ function clearInputError() {
   wordInput.removeAttribute("aria-invalid");
 }
 wordInput.addEventListener("input", clearInputError);
-const names = new Set(words);
-const officialNames = new Map(words.map(name => [normalize(name), name]));
+const names = new Set(allWords);
+const officialNames = new Map(allWords.map(name => [normalize(name), name]));
 const icons = {exact:"●", near:"▲", miss:"−"};
 const colors = {exact:"🟩", near:"🟨", miss:"⬜"};
 const labels = {exact:"位置一致", near:"位置違い", miss:"一致なし"};
 let assistOpen = false;
-let mode = "daily", day, game;
-// A fixed order shared by all devices; each cycle covers the entire dictionary.
-const order = [...words];
-let seed = 5791;
-for (let i = order.length - 1; i > 0; i--) {
-  seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
-  const j = seed % (i + 1);
-  [order[i], order[j]] = [order[j], order[i]];
+let mode = "daily", day, game, puzzle;
+const genOptions = $("#gen-options");
+for (const gen of generations) {
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.value = String(gen);
+  label.append(box, "第" + gen + "世代");
+  genOptions.append(label);
 }
-const dailyAnswer = () => order[Math.floor(Date.parse(day) / 86400000) % order.length];
-const key = () => "pw-ja-v1-" + mode;
-function save() { try {localStorage.setItem(key(), JSON.stringify(game));} catch {} }
+const boxes = [...genOptions.querySelectorAll("input")];
+const selectedGenerations = () => boxes.filter(box => box.checked).map(box => Number(box.value));
+function updatePicker() {
+  const selected = selectedGenerations();
+  const count = selected.reduce((sum, gen) => sum + generationWords[gen].length, 0);
+  $("#pool-count").textContent = count ? "出題対象 " + count + "匹" : "1つ以上選んでください";
+  $("#start").disabled = !count;
+  $("#select-all").textContent = selected.length === generations.length ? "すべて解除" : "全世代を選択";
+}
+function showPicker(selected = []) {
+  puzzle = null;
+  game = null;
+  day = japanDay();
+  if ($("#give-up-dialog").open) $("#give-up-dialog").close();
+  $("#daily").setAttribute("aria-pressed", mode === "daily");
+  $("#practice").setAttribute("aria-pressed", mode === "practice");
+  $("#round").hidden = true;
+  $("#generation-picker").hidden = false;
+  $("#picker-mode").textContent = mode === "daily" ? "日替わり ｜ " + day.replaceAll("-", " / ") : "練習問題";
+  $("#picker-note").textContent = mode === "daily"
+    ? "同じ日に同じ世代を選ぶと、みんな同じ問題に挑戦できます。"
+    : "選んだ世代からランダムで出題します。";
+  for (const box of boxes) box.checked = selected.includes(Number(box.value));
+  updatePicker();
+}
+genOptions.onchange = updatePicker;
+$("#select-all").onclick = () => {
+  const check = !boxes.every(box => box.checked);
+  for (const box of boxes) box.checked = check;
+  updatePicker();
+};
+$("#start").onclick = () => {
+  if (refreshDay()) return;
+  puzzle = createPuzzle(selectedGenerations());
+  $("#generation-picker").hidden = true;
+  $("#round").hidden = false;
+  load();
+  $("#title").focus();
+};
+$("#change-generations").onclick = () => {
+  showPicker(puzzle.included);
+  $("#picker-title").focus();
+};
+const key = () => "pw-ja-v2-" + mode + "-" + puzzle.id;
+const unsavedGames = new Map();
+function save() {
+  const storageKey = key();
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(game));
+    unsavedGames.delete(storageKey);
+  } catch {
+    unsavedGames.set(storageKey, game);
+  }
+}
 function load(fresh = false) {
   if ($("#give-up-dialog").open) $("#give-up-dialog").close();
   assistOpen = false;
   day = japanDay();
-  let prior;
-  try {prior = JSON.parse(localStorage.getItem(key()));} catch {}
-  if (!fresh && prior && names.has(prior.answer) && Array.isArray(prior.guesses) &&
+  const dailyAnswer = puzzle.dailyAnswer(day);
+  let prior = unsavedGames.get(key());
+  let importingLegacy = false;
+  if (!prior) {
+    try {
+      let saved = localStorage.getItem(key());
+      if (saved === null && puzzle.id === "1-2-3-4-5-6") {
+        saved = localStorage.getItem("pw-ja-v1-" + mode);
+        importingLegacy = saved !== null;
+      }
+      prior = JSON.parse(saved);
+    } catch {}
+  }
+  if (!fresh && prior && puzzle.candidates.includes(prior.answer) && Array.isArray(prior.guesses) &&
       prior.guesses.length <= 10 && prior.guesses.every(n => names.has(n)) &&
-      (mode === "practice" || (prior.day === day && prior.answer === dailyAnswer()))) {
+      (mode === "practice" || (prior.day === day && prior.answer === dailyAnswer))) {
     game = prior;
+    if (importingLegacy) save();
   } else {
-    const pool = words.filter(n => n !== dailyAnswer() && n !== prior?.answer);
-    game = {day, answer:mode === "daily" ? dailyAnswer() : pool[Math.floor(Math.random()*pool.length)], guesses:[]};
+    const pool = puzzle.candidates.filter(n => n !== dailyAnswer && n !== prior?.answer);
+    game = {day, answer:mode === "daily" ? dailyAnswer : pool[Math.floor(Math.random()*pool.length)], guesses:[]};
     save();
   }
   wordInput.value = "";
@@ -61,7 +126,7 @@ function renderReview() {
   $("#review-answer").textContent = "正解は " + game.answer;
   const history = $("#review-history");
   history.replaceChildren();
-  let candidates = words;
+  let candidates = puzzle.candidates;
   for (const guess of game.guesses) {
     candidates = remainingAfterGuess(candidates, guess);
     const item = document.createElement("li");
@@ -69,8 +134,8 @@ function renderReview() {
     history.append(item);
   }
   $("#review-count").textContent = game.guesses.length
-    ? "判定に合う候補は、全" + words.length + "匹中 " + candidates.length + "匹でした。"
-    : "まだ回答していないので、候補は全" + words.length + "匹です。";
+    ? "判定に合う候補は、全" + puzzle.candidates.length + "匹中 " + candidates.length + "匹でした。"
+    : "まだ回答していないので、候補は全" + puzzle.candidates.length + "匹です。";
   $("#review-details").hidden = !game.guesses.length;
   $("#review-details").open = false;
 }
@@ -86,7 +151,7 @@ function renderSuggestions() {
   else if (!panel.hidden) toggle.textContent = "候補を閉じる";
   else toggle.textContent = game.assistUsed ? "候補を見返す" : "補助（残り1回）";
   if (panel.hidden) return;
-  const candidates = game.guesses.reduce(remainingAfterGuess, words);
+  const candidates = game.guesses.reduce(remainingAfterGuess, puzzle.candidates);
   const heading = document.createElement("strong");
   heading.textContent = "答えの候補（" + candidates.length + "件）";
   panel.append(heading);
@@ -119,8 +184,7 @@ function render() {
   clearInputError();
   $("#copy-status").textContent = "";
   renderSuggestions();
-  $("#daily").setAttribute("aria-pressed", mode === "daily");
-  $("#practice").setAttribute("aria-pressed", mode === "practice");
+  $("#scope-label").textContent = puzzle.label;
   $("#title").textContent = mode === "daily" ? "今日の問題" : "練習問題";
   $("#date").textContent = mode === "daily" ? day.replaceAll("-", " / ") : "ランダム出題";
   $("#count").textContent = game.guesses.length + " / 10 回";
@@ -164,16 +228,16 @@ for (const m of ["daily", "practice"]) {
       return;
     }
     mode = m;
-    load();
+    showPicker();
   };
 }
 function refreshDay() {
-  if (mode === "daily" && day !== japanDay()) { load(); return true; }
+  if (mode === "daily" && day !== japanDay()) { showPicker(); return true; }
   return false;
 }
 setInterval(refreshDay,1000);
 window.addEventListener("focus",refreshDay);
-window.addEventListener("storage", e => {if(e.key === key()) load();});
+window.addEventListener("storage", e => {if(puzzle && e.key === key() && !refreshDay()) load();});
 wordInput.onkeydown = e => {
   if (e.key === "Enter" && (e.isComposing || e.keyCode === 229)) e.preventDefault();
 };
@@ -184,7 +248,7 @@ $("form").onsubmit = e => {
   const name = officialNames.get(input);
   if (!names.has(name)) {
     inputError.textContent = input.length === 5
-      ? "第1〜第6世代のポケモン名を入力してください。"
+      ? "第1〜第9世代のポケモン名を入力してください。"
       : "5文字のポケモン名を入力してください。";
     wordInput.setAttribute("aria-invalid", "true");
     wordInput.focus();
@@ -222,7 +286,7 @@ $("#help").onclick = () => $("dialog").showModal();
 $("#close").onclick = () => $("dialog").close();
 $("#share").onclick = async () => {
   const copiedGame = game;
-  const title = "ポケモンワードル "+(mode === "daily" ? day : "練習")+" "+(won()?game.guesses.length:"X")+"/10";
+  const title = "ポケモンワードル "+(mode === "daily" ? day : "練習")+" "+puzzle.label+" "+(won()?game.guesses.length:"X")+"/10";
   const rows = game.guesses.map(guess => judge(game.answer, guess).map(mark => colors[mark]).join(""));
   if (game.assistUsed) {
     if (Number.isInteger(game.assistAt) && game.assistAt >= 0 && game.assistAt <= rows.length) {
@@ -240,4 +304,4 @@ $("#share").onclick = async () => {
     if (game === copiedGame) window.prompt("結果をコピーしてください", result);
   }
 };
-load();
+showPicker();
