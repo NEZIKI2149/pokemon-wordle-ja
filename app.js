@@ -16,6 +16,8 @@ const officialNames = new Map(allWords.map(name => [normalize(name), name]));
 const icons = {exact:"●", near:"▲", miss:"−"};
 const colors = {exact:"🟩", near:"🟨", miss:"⬜"};
 const labels = {exact:"位置一致", near:"位置違い", miss:"一致なし"};
+const markRank = {miss: 0, near: 1, exact: 2};
+const kanaOrder = new Intl.Collator("ja");
 let assistOpen = false;
 let mode = "daily", day, game, puzzle;
 const genOptions = $("#gen-options");
@@ -186,6 +188,18 @@ $("#assist").onclick = () => {
   if (assistOpen) $("#suggestions").scrollIntoView({block:"nearest"});
 };
 
+function renderLetterSummary(bestMarks) {
+  const hasLetters = bestMarks.size > 0;
+  $("#letter-summary").classList.toggle("has-letters", hasLetters);
+  $("#letter-summary h3").hidden = !hasLetters;
+  const letters = [...bestMarks.keys()].sort(kanaOrder.compare);
+  for (const group of document.querySelectorAll("#letter-summary dd")) {
+    const matching = letters.filter(letter => bestMarks.get(letter) === group.dataset.mark);
+    group.hidden = !hasLetters;
+    group.textContent = matching.join(" ") || "なし";
+  }
+}
+
 function render() {
   clearInputError();
   $("#copy-status").textContent = "";
@@ -195,6 +209,7 @@ function render() {
   $("#date").textContent = mode === "daily" ? day.replaceAll("-", " / ") : "ランダム出題";
   $("#count").textContent = game.guesses.length + " / 10 回";
   $("#board").replaceChildren();
+  const bestMarks = new Map();
   for (let i = 0; i < 10; i++) {
     const guess = game.guesses[i], row = document.createElement("div");
     row.className = "row" + (!over() && i === game.guesses.length ? " current" : "");
@@ -206,7 +221,11 @@ function render() {
       tile.className = "tile " + (marks[j] || "");
       tile.setAttribute("aria-hidden","true");
       if (guess) {
-        tile.textContent = guess[j];
+        const letter = guess[j], rating = marks[j];
+        tile.textContent = letter;
+        if (!bestMarks.has(letter) || markRank[rating] > markRank[bestMarks.get(letter)]) {
+          bestMarks.set(letter, rating);
+        }
         const mark = document.createElement("b");
         mark.textContent = icons[marks[j]];
         tile.append(mark);
@@ -215,6 +234,7 @@ function render() {
     }
     $("#board").append(row);
   }
+  renderLetterSummary(bestMarks);
   const lastGuess = game.guesses.at(-1);
   const allMiss = lastGuess && judge(game.answer, lastGuess).every(mark => mark === "miss");
   $("#turn-feedback").textContent = allMiss ? "直前の回答は、正解と共通する文字がありません。" : "";

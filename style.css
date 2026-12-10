@@ -10,8 +10,14 @@
   padding:0;
   font-size:.82rem;
 }
-.legend li {display:flex;align-items:center;gap:5px}
+.legend dt {display:flex;align-items:center;gap:5px}
 .legend span {display:grid;place-items:center;width:18px;height:18px;border-radius:4px;font-size:.7rem}
+.legend dd {margin:0}
+#letter-summary.has-letters {border-block:1px solid #d5ddcf;margin-bottom:12px;padding:10px 0}
+#letter-summary h3 {margin:0 0 6px;font-size:.94rem}
+.has-letters .legend {display:grid;justify-content:stretch;gap:4px;margin:0}
+.has-letters .legend div {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:12px;align-items:baseline}
+.has-letters dd {font-size:1rem;line-height:1.5;word-spacing:.18em}
 .row {scroll-margin-block:8px}
 .feedback {margin:0}
 .feedback:not(:empty) {margin:8px 0;font-size:.9rem;line-height:1.5}
