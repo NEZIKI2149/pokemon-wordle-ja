@@ -21,7 +21,9 @@
 .voiced-kana {grid-row:span 3}
 .kana-groups h3 {font-size:.8rem;color:#516858;margin:0 0 4px}
 .kana-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.kana-wide .kana-grid {grid-template-columns:repeat(10,minmax(0,1fr))}
+.kana-wide .kana-grid {grid-template-columns:repeat(11,minmax(0,1fr))}
+.kana-columns {grid-auto-flow:column;grid-template-rows:repeat(5,auto);direction:rtl}
+.kana-columns > span {direction:ltr}
 .kana-grid [role="img"] {position:relative;display:grid;place-items:center;min-height:1.8em;border-radius:4px;font-size:1rem;line-height:1.2}
 .kana-grid [role="img"]::after {content:attr(data-symbol);position:absolute;right:1px;bottom:1px;font-size:.45em}
 .row {scroll-margin-block:8px}
