@@ -34,12 +34,38 @@ for (const grid of document.querySelectorAll(".kana-grid")) {
 let assistOpen = false;
 let mode = "daily", day, game, puzzle;
 const genOptions = $("#gen-options");
+const generationGames = {
+  1: ["赤・緑", "初代"],
+  2: ["金・銀", "金銀"],
+  3: ["ルビー・サファイア", "ルビサファ"],
+  4: ["ダイヤモンド・パール", "ダイパ"],
+  5: ["ブラック・ホワイト", "ブラホワ"],
+  6: ["X・Y", "XY"],
+  7: ["サン・ムーン", "サンムーン"],
+  8: ["ソード・シールド", "剣盾"],
+  9: ["スカーレット・バイオレット", "SV"]
+};
 for (const gen of generations) {
   const label = document.createElement("label");
+  const heading = document.createElement("span");
+  heading.className = "gen-heading";
   const box = document.createElement("input");
   box.type = "checkbox";
   box.value = String(gen);
-  label.append(box, "第" + gen + "世代");
+  const name = "第" + gen + "世代";
+  box.setAttribute("aria-label", name);
+  heading.append(box, name);
+  const guide = document.createElement("span");
+  const [titles, nickname] = generationGames[gen];
+  guide.className = "gen-guide";
+  guide.id = "gen-guide-" + gen;
+  const alias = document.createElement("span");
+  alias.className = "gen-alias";
+  alias.textContent = "（" + nickname + "）";
+  const [firstGame, secondGame] = titles.split("・");
+  guide.append(firstGame + "・", document.createElement("wbr"), secondGame, alias);
+  box.setAttribute("aria-describedby", guide.id);
+  label.append(heading, guide);
   genOptions.append(label);
 }
 const boxes = [...genOptions.querySelectorAll("input")];
