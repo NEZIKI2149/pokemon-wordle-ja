@@ -3,12 +3,14 @@ import {toKatakana} from "./vendor/wanakana/esm/index.js";
 const kanaMapping = {tcha:"っちゃ", tchi:"っち", tchu:"っちゅ", tche:"っちぇ", tcho:"っちょ"};
 
 function convert(text, composing) {
-  return text.replace(/[a-zＡ-Ｚａ-ｚ'＇－-]+/gi, run => {
-    const kana = toKatakana(run.normalize("NFKC").toLowerCase(), {
+  return text.replace(/[a-zＡ-Ｚａ-ｚ'＇’－-]+/gi, (run, start) => {
+    const romaji = run.normalize("NFKC").toLowerCase().replaceAll("’", "'");
+    const kana = toKatakana(romaji, {
       IMEMode: "toKatakana",
       customKanaMapping: kanaMapping
     });
-    return composing ? kana : kana.replace(/n$/, "ン");
+    const stillTyping = composing && start + run.length === text.length;
+    return stillTyping ? kana : kana.replace(/n$/, "ン");
   });
 }
 

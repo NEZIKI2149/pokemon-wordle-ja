@@ -13,20 +13,28 @@
 .legend li {display:flex;align-items:center;gap:5px}
 .legend span {display:grid;place-items:center;width:18px;height:18px;border-radius:4px;font-size:.7rem}
 .unused {background:#fff;color:#34483d;border:1px solid #cbd4c6}
-#letter-summary {border-block:1px solid #d5ddcf;margin-bottom:12px}
+#letter-summary {border-block:1px solid #d5ddcf;margin:16px 0 0}
 #letter-summary summary {padding:10px 0;cursor:pointer;font-size:.94rem;font-weight:700}
 #letter-summary summary:focus-visible {outline:3px solid #408ab6;outline-offset:2px}
 .kana-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 6px;padding-bottom:12px}
 .kana-wide {grid-column:1 / -1}
 .voiced-kana {grid-row:span 3}
 .kana-groups h3 {font-size:.8rem;color:#516858;margin:0 0 4px}
-.kana-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.kana-wide .kana-grid {grid-template-columns:repeat(11,minmax(0,1fr))}
+.kana-grid {display:grid;grid-template-columns:repeat(5,minmax(1.25em,1fr));gap:3px;overflow-x:auto}
+.kana-wide .kana-grid {grid-template-columns:repeat(11,minmax(1.25em,1fr))}
 .kana-columns {grid-auto-flow:column;grid-template-rows:repeat(5,auto);direction:rtl}
 .kana-columns > span {direction:ltr}
 .kana-grid [role="img"] {position:relative;display:grid;place-items:center;min-height:1.8em;border-radius:4px;font-size:1rem;line-height:1.2}
 .kana-grid [role="img"]::after {content:attr(data-symbol);position:absolute;right:1px;bottom:1px;font-size:.45em}
 .row {scroll-margin-block:8px}
+.visually-hidden {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#help-dialog[open] {display:flex;flex-direction:column;max-height:min(40rem,calc(100% - 2rem));padding:0}
+.help-head {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid #d5ddcf}
+.help-head h2 {margin:0}
+.help-body {overflow:auto;overscroll-behavior:contain;padding:8px 18px}
+#help-dialog h3 {font-size:1rem;margin:1em 0 .25em}
+#help-dialog p {margin:.45em 0 .8em}
+footer a {color:inherit;text-underline-offset:.2em}
 .feedback {margin:0}
 .feedback:not(:empty) {margin:8px 0;font-size:.9rem;line-height:1.5}
 #turn-feedback {color:#516858;text-align:center}
@@ -68,6 +76,10 @@
 .selection-tools button,.scope button {padding:6px 10px;font-size:.85rem}
 .picker-actions,.scope {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .picker-actions {margin-top:18px}
+#saved-rounds {margin-top:16px;border-top:1px solid #d5ddcf}
+#saved-rounds summary {padding:10px 0;cursor:pointer}
+#saved-round-list {display:grid;gap:6px}
+#saved-round-list button {min-height:44px;text-align:left;font-size:.9rem}
 #pool-count {font-size:.9rem}
 #start {background:#245643;color:white}
 #start:disabled {background:#e8ece5;color:#526155;cursor:default}
@@ -102,6 +114,7 @@
 .key-row:last-child button {flex-basis:16%;height:34px}
 #submit {flex:none;border-radius:0 8px 8px 0;border-color:#245643}
 @media (max-width:690px) {
+  #board .row:not(.current):has(.tile:empty) {display:none}
   #keyboard {
     width:auto;
     margin-inline:calc(0px - var(--game-inset));

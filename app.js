@@ -1,7 +1,8 @@
-import {setupKeyboard, finishWord} from "./keyboard.js?v=2";
+import {setupKeyboard, finishWord} from "./keyboard.js?v=3";
 import {allWords, generationWords} from "./words.js?v=3";
 import {generations, createPuzzle} from "./puzzles.js";
-import {normalize, judge, japanDay} from "./rules.js?v=2";
+import {progressKey, readProgress, writeProgress, inMemoryOnly, savedPoolIds} from "./progress.js";
+import {normalize, judge, japanDay} from "./rules.js?v=3";
 const $ = s => document.querySelector(s);
 const wordInput = $("#word");
 const inputError = $("#input-error");
@@ -70,11 +71,47 @@ for (const gen of generations) {
 }
 const boxes = [...genOptions.querySelectorAll("input")];
 const selectedGenerations = () => boxes.filter(box => box.checked).map(box => Number(box.value));
+const historyActions = new Map();
+function validRound(round, scope) {
+  return round && scope.candidates.includes(round.answer) && Array.isArray(round.guesses) &&
+    round.guesses.length <= 10 && round.guesses.every(n => names.has(n)) &&
+    (mode === "practice" || (round.day === day && round.answer === scope.dailyAnswer(day)));
+}
+function renderHistory() {
+  historyActions.clear();
+  const list = $("#saved-round-list");
+  list.replaceChildren();
+  for (const id of savedPoolIds(mode)) {
+    const scope = createPuzzle(id.split("-").map(Number));
+    if (scope.id !== id) continue;
+    const {round} = readProgress(mode, id);
+    if (!validRound(round, scope)) continue;
+    const count = round.guesses.length;
+    const abandoned = mode === "practice" && round.gaveUp === true;
+    if (!count && !abandoned && !round.assistUsed) continue;
+    let status = "途中";
+    if (round.guesses.includes(round.answer)) status = "正解";
+    else if (abandoned) status = "ギブアップ";
+    else if (count === 10) status = "終了";
+    historyActions.set(id, status === "途中" ? "続きから遊ぶ" : "結果を見る");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = scope.label + " ｜ " + status + "（" + count + "/10回）";
+    button.onclick = () => {
+      for (const box of boxes) box.checked = scope.included.includes(Number(box.value));
+      updatePicker();
+      $("#start").focus();
+    };
+    list.append(button);
+  }
+  $("#saved-rounds").hidden = !historyActions.size;
+}
 function updatePicker() {
   const selected = selectedGenerations();
   const count = selected.reduce((sum, gen) => sum + generationWords[gen].length, 0);
   $("#pool-count").textContent = count ? "出題対象 " + count + "匹" : "1つ以上選んでください";
   $("#start").disabled = !count;
+  $("#start").textContent = historyActions.get(selected.join("-")) ?? "この世代で始める";
   $("#select-all").textContent = selected.length === generations.length ? "すべて解除" : "全世代を選択";
 }
 function showPicker(selected = []) {
@@ -89,6 +126,8 @@ function showPicker(selected = []) {
   $("#picker-mode").textContent = mode === "daily" ? "日替わり ｜ " + day.replaceAll("-", " / ") : "練習問題";
   $("#generation-picker").dataset.mode = mode;
   for (const box of boxes) box.checked = selected.includes(Number(box.value));
+  $("#saved-rounds").open = false;
+  renderHistory();
   updatePicker();
 }
 genOptions.onchange = updatePicker;
@@ -107,47 +146,62 @@ $("#random-generations").onclick = () => {
 };
 $("#start").onclick = () => {
   if (refreshDay()) return;
-  puzzle = createPuzzle(selectedGenerations());
-  $("#generation-picker").hidden = true;
-  $("#round").hidden = false;
-  load();
-  $("#title").focus();
+  const selectedMode = mode;
+  const scope = createPuzzle(selectedGenerations());
+  withLock(progressKey(mode, scope.id), () => {
+    if (game || mode !== selectedMode || selectedGenerations().join("-") !== scope.id || refreshDay()) return;
+    puzzle = scope;
+    $("#generation-picker").hidden = true;
+    $("#round").hidden = false;
+    load();
+    $("#title").focus();
+  });
 };
 $("#change-generations").onclick = () => {
   showPicker(puzzle.included);
   $("#picker-title").focus();
 };
-const key = () => "pw-ja-v2-" + mode + "-" + puzzle.id;
-const unsavedGames = new Map();
-function save() {
-  const storageKey = key();
+const key = () => progressKey(mode, puzzle.id);
+async function withLock(storageKey, action) {
+  let entered = false;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(game));
-    unsavedGames.delete(storageKey);
-  } catch {
-    unsavedGames.set(storageKey, game);
+    if (navigator.locks) {
+      return await navigator.locks.request(storageKey, () => {
+        entered = true;
+        return action();
+      });
+    }
+  } catch (error) {
+    if (entered || !["SecurityError", "NotAllowedError"].includes(error.name)) throw error;
   }
+  return action();
+}
+
+// A storage event can arrive after a player has already tapped in another tab.
+// Recheck the saved round inside the same lock as the write.
+function changeRound(action) {
+  const original = game;
+  if (!original || refreshDay()) return;
+  return withLock(key(), () => {
+    if (game !== original || refreshDay() || syncRound()) return;
+    action();
+  });
+}
+function save() {
+  writeProgress(mode, puzzle.id, game);
+  renderSaveStatus();
+}
+function renderSaveStatus() {
+  $("#save-status").textContent = inMemoryOnly(mode, puzzle.id)
+    ? "このブラウザに記録を保存できません。続けるには、このページを開いたままにしてください。" : "";
 }
 function load(fresh = false) {
   if ($("#give-up-dialog").open) $("#give-up-dialog").close();
   assistOpen = false;
   day = japanDay();
   const dailyAnswer = puzzle.dailyAnswer(day);
-  let prior = unsavedGames.get(key());
-  let importingLegacy = false;
-  if (!prior) {
-    try {
-      let saved = localStorage.getItem(key());
-      if (saved === null && puzzle.id === "1-2-3-4-5-6") {
-        saved = localStorage.getItem("pw-ja-v1-" + mode);
-        importingLegacy = saved !== null;
-      }
-      prior = JSON.parse(saved);
-    } catch {}
-  }
-  if (!fresh && prior && puzzle.candidates.includes(prior.answer) && Array.isArray(prior.guesses) &&
-      prior.guesses.length <= 10 && prior.guesses.every(n => names.has(n)) &&
-      (mode === "practice" || (prior.day === day && prior.answer === dailyAnswer))) {
+  const {round: prior, legacy: importingLegacy} = readProgress(mode, puzzle.id);
+  if (!fresh && validRound(prior, puzzle)) {
     game = prior;
     if (importingLegacy) save();
   } else {
@@ -156,11 +210,28 @@ function load(fresh = false) {
     save();
   }
   wordInput.value = "";
+  $("#turn-announcement").textContent = "";
+  renderSaveStatus();
   render();
 }
 const won = () => game.guesses.includes(game.answer);
 const gaveUp = () => mode === "practice" && game.gaveUp === true;
 const over = () => won() || game.guesses.length >= 10 || gaveUp();
+function syncRound() {
+  const {round} = readProgress(mode, puzzle.id);
+  if (JSON.stringify(round) === JSON.stringify(game)) return false;
+  const answer = game.answer;
+  const draft = wordInput.value;
+  const start = wordInput.selectionStart, end = wordInput.selectionEnd;
+  load();
+  if (!over() && answer === game.answer) {
+    wordInput.value = draft;
+    wordInput.setSelectionRange(start, end);
+  }
+  $("#turn-feedback").textContent = "別のタブの進行状況を反映しました。";
+  $("#turn-announcement").textContent = $("#turn-feedback").textContent;
+  return true;
+}
 const assistSpent = () => game.assistUsed && game.assistAt !== game.guesses.length;
 function remainingAfterGuess(candidates, guess) {
   const pattern = judge(game.answer, guess).join(",");
@@ -215,8 +286,8 @@ function renderSuggestions() {
     panel.append(button);
   }
 }
-$("#assist").onclick = () => {
-  if (refreshDay() || over() || assistSpent()) return;
+$("#assist").onclick = () => changeRound(() => {
+  if (over() || assistSpent()) return;
   assistOpen = !assistOpen;
   if (assistOpen && !game.assistUsed) {
     game.assistUsed = true;
@@ -225,7 +296,7 @@ $("#assist").onclick = () => {
   }
   renderSuggestions();
   if (assistOpen) $("#suggestions").scrollIntoView({block:"nearest"});
-};
+});
 
 function renderLetterSummary(bestMarks) {
   for (const [letter, cell] of letterCells) {
@@ -299,13 +370,26 @@ function refreshDay() {
 }
 setInterval(refreshDay,1000);
 window.addEventListener("focus",refreshDay);
-window.addEventListener("storage", e => {if(puzzle && e.key === key() && !refreshDay()) load();});
+window.addEventListener("storage", e => {
+  if (e.key !== null && !e.key.startsWith("pw-ja-")) return;
+  if (refreshDay()) return;
+  if (!puzzle) {
+    renderHistory();
+    updatePicker();
+  } else if (e.key === null || e.key === key()) {
+    const original = game;
+    withLock(key(), () => { if (game === original && !refreshDay()) syncRound(); });
+  }
+});
 wordInput.onkeydown = e => {
   if (e.key === "Enter" && (e.isComposing || e.keyCode === 229)) e.preventDefault();
 };
 $("form").onsubmit = e => {
   e.preventDefault();
-  if (refreshDay() || over()) return;
+  changeRound(submitGuess);
+};
+function submitGuess() {
+  if (over()) return;
   const input = normalize(finishWord(wordInput.value));
   const name = officialNames.get(input);
   if (!names.has(name)) {
@@ -322,30 +406,34 @@ $("form").onsubmit = e => {
   save();
   wordInput.value = "";
   render();
+  const submitted = $("#board").children[game.guesses.length - 1];
+  $("#turn-announcement").textContent = submitted.getAttribute("aria-label");
   if (over()) $("#round-result").focus();
   else {
     wordInput.focus({preventScroll: true});
-    $("#board").children[game.guesses.length - 1].scrollIntoView({block: "nearest"});
+    wordInput.scrollIntoView({block: "nearest"});
+    submitted.scrollIntoView({block: "nearest"});
   }
-};
-$("#next").onclick = () => {
+}
+$("#next").onclick = () => changeRound(() => {
+  if (mode !== "practice" || !over()) return;
   load(true);
   $("#title").focus();
-};
+});
 $("#give-up").onclick = () => {
   if (mode === "practice" && !over()) $("#give-up-dialog").showModal();
 };
 $("#keep-playing").onclick = () => $("#give-up-dialog").close();
-$("#reveal").onclick = () => {
+$("#reveal").onclick = () => changeRound(() => {
   $("#give-up-dialog").close();
   if (mode !== "practice" || over()) return;
   game.gaveUp = true;
   save();
   render();
   $("#review-answer").focus();
-};
-$("#help").onclick = () => $("dialog").showModal();
-$("#close").onclick = () => $("dialog").close();
+});
+$("#help").onclick = () => $("#help-dialog").showModal();
+$("#close").onclick = () => $("#help-dialog").close();
 $("#share").onclick = async () => {
   const copiedGame = game;
   const title = "ポケモンワードル "+(mode === "daily" ? day : "練習")+" "+puzzle.label+" "+(won()?game.guesses.length:"X")+"/10";

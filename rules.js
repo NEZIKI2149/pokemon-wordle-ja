@@ -1,6 +1,7 @@
 export function normalize(input) {
   return input.trim().normalize("NFKC")
     .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96))
+    .replace(/([♀♂])[\uFE0E\uFE0F]/g, "$1")
     .replace(/z/g, "Z");
 }
 export function judge(answer, guess) {
