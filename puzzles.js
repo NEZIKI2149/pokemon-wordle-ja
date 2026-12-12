@@ -26,3 +26,25 @@ export function createPuzzle(selected) {
     }
   };
 }
+
+export function normalizePassphrase(text) {
+  return text.trim().normalize("NFC");
+}
+
+export async function hashPassphrase(text) {
+  const phrase = normalizePassphrase(text);
+  if (!phrase) throw new Error("合言葉を入力してください。");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(phrase));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function createPassphrasePuzzle(selected, phraseHash) {
+  const scope = createPuzzle(selected);
+  // FNV-1a over ASCII mixes the generation set into the phrase's SHA-256.
+  // Keep this seed format and the candidate ordering stable across releases.
+  const seed = "pw-ja-passphrase-v1/" + scope.id + "/" + phraseHash;
+  let hash = 2166136261;
+  for (const ch of seed) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
+  const index = (hash >>> 0) % scope.candidates.length;
+  return {...scope, answer: scope.candidates[index]};
+}

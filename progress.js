@@ -1,6 +1,7 @@
 // Only enumerate this game's keys: other Pages sites can share this storage origin.
 const prefix = mode => "pw-ja-v2-" + mode + "-";
 const legacyPool = "1-2-3-4-5-6";
+const hasLegacyProgress = mode => mode === "daily" || mode === "practice";
 export const progressKey = (mode, id) => prefix(mode) + id;
 const lastSaved = new Map();
 const unsaved = new Map();
@@ -22,7 +23,7 @@ export function readProgress(mode, id) {
   let text = readItem(key);
   let legacy = false;
   try {
-    if (text == null && id === legacyPool) {
+    if (text == null && id === legacyPool && hasLegacyProgress(mode)) {
       text = readItem("pw-ja-v1-" + mode);
       legacy = text !== null;
     }
@@ -55,7 +56,7 @@ export function inMemoryOnly(mode, id) {
 export function savedPoolIds(mode) {
   const ids = new Set();
   function addKey(key) {
-    if (key === "pw-ja-v1-" + mode) ids.add(legacyPool);
+    if (hasLegacyProgress(mode) && key === "pw-ja-v1-" + mode) ids.add(legacyPool);
     if (key?.startsWith(prefix(mode))) ids.add(key.slice(prefix(mode).length));
   }
   for (const key of unsaved.keys()) addKey(key);

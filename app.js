@@ -1,7 +1,7 @@
 import {setupKeyboard, finishWord} from "./keyboard.js?v=3";
 import {allWords, generationWords} from "./words.js?v=3";
-import {generations, createPuzzle} from "./puzzles.js";
-import {progressKey, readProgress, writeProgress, inMemoryOnly, savedPoolIds} from "./progress.js";
+import {generations, createPuzzle, createPassphrasePuzzle, hashPassphrase, normalizePassphrase} from "./puzzles.js?v=2";
+import {progressKey, readProgress, writeProgress, inMemoryOnly, savedPoolIds} from "./progress.js?v=2";
 import {normalize, judge, japanDay} from "./rules.js?v=3";
 const $ = s => document.querySelector(s);
 const wordInput = $("#word");
@@ -34,6 +34,9 @@ for (const grid of document.querySelectorAll(".kana-grid")) {
 }
 let assistOpen = false;
 let mode = "daily", day, game, puzzle;
+const modeLabels = {daily: "日替わり", practice: "練習", passphrase: "合言葉"};
+const phraseInput = $("#passphrase-input");
+let phraseText = "", phraseHash = "", phraseError = false;
 const genOptions = $("#gen-options");
 const generationGames = {
   1: ["赤・緑", "初代"],
@@ -72,19 +75,28 @@ for (const gen of generations) {
 const boxes = [...genOptions.querySelectorAll("input")];
 const selectedGenerations = () => boxes.filter(box => box.checked).map(box => Number(box.value));
 const historyActions = new Map();
+function selectedStorageMode() {
+  return mode === "passphrase" ? "passphrase-" + phraseHash : mode;
+}
+function pickerPuzzle(selected) {
+  return mode === "passphrase" ? createPassphrasePuzzle(selected, phraseHash) : createPuzzle(selected);
+}
 function validRound(round, scope) {
-  return round && scope.candidates.includes(round.answer) && Array.isArray(round.guesses) &&
-    round.guesses.length <= 10 && round.guesses.every(n => names.has(n)) &&
-    (mode === "practice" || (round.day === day && round.answer === scope.dailyAnswer(day)));
+  if (!round || !scope.candidates.includes(round.answer) || !Array.isArray(round.guesses) ||
+      round.guesses.length > 10 || !round.guesses.every(n => names.has(n))) return false;
+  if (mode === "daily") return round.day === day && round.answer === scope.dailyAnswer(day);
+  return mode !== "passphrase" || round.answer === scope.answer;
 }
 function renderHistory() {
   historyActions.clear();
   const list = $("#saved-round-list");
   list.replaceChildren();
-  for (const id of savedPoolIds(mode)) {
-    const scope = createPuzzle(id.split("-").map(Number));
+  const storageMode = selectedStorageMode();
+  const ids = mode === "passphrase" && !phraseHash ? [] : savedPoolIds(storageMode);
+  for (const id of ids) {
+    const scope = pickerPuzzle(id.split("-").map(Number));
     if (scope.id !== id) continue;
-    const {round} = readProgress(mode, id);
+    const {round} = readProgress(storageMode, id);
     if (!validRound(round, scope)) continue;
     const count = round.guesses.length;
     const abandoned = mode === "practice" && round.gaveUp === true;
@@ -110,25 +122,54 @@ function updatePicker() {
   const selected = selectedGenerations();
   const count = selected.reduce((sum, gen) => sum + generationWords[gen].length, 0);
   $("#pool-count").textContent = count ? "出題対象 " + count + "匹" : "1つ以上選んでください";
-  $("#start").disabled = !count;
+  $("#start").disabled = !count || (mode === "passphrase" && !phraseHash);
+  if (mode === "passphrase") {
+    if (count && !phraseText) $("#pool-count").textContent += " ｜ 合言葉を入力してください";
+    if (phraseError) $("#pool-count").textContent = "合言葉を読み込めません。HTTPSで開き直してください。";
+  }
   $("#start").textContent = historyActions.get(selected.join("-")) ?? "この世代で始める";
   $("#select-all").textContent = selected.length === generations.length ? "すべて解除" : "全世代を選択";
 }
+async function updatePassphrase() {
+  const value = normalizePassphrase(phraseInput.value);
+  if (value === phraseText) return;
+  phraseText = value;
+  phraseHash = "";
+  phraseError = false;
+  renderHistory();
+  updatePicker();
+  if (!value) return;
+  try {
+    const digest = await hashPassphrase(value);
+    if (phraseText !== value) return;
+    phraseHash = digest;
+  } catch {
+    if (phraseText !== value) return;
+    phraseError = true;
+  }
+  if (mode === "passphrase" && !puzzle) {
+    renderHistory();
+    updatePicker();
+  }
+}
+phraseInput.addEventListener("input", updatePassphrase);
+phraseInput.addEventListener("change", updatePassphrase);
 function showPicker(selected = []) {
   puzzle = null;
   game = null;
   day = japanDay();
   if ($("#give-up-dialog").open) $("#give-up-dialog").close();
-  $("#daily").setAttribute("aria-pressed", mode === "daily");
-  $("#practice").setAttribute("aria-pressed", mode === "practice");
+  for (const id of Object.keys(modeLabels)) $("#" + id).setAttribute("aria-pressed", mode === id);
   $("#round").hidden = true;
   $("#generation-picker").hidden = false;
-  $("#picker-mode").textContent = mode === "daily" ? "日替わり ｜ " + day.replaceAll("-", " / ") : "練習問題";
+  const pickerLabels = {daily: "日替わり ｜ " + day.replaceAll("-", " / "), practice: "練習問題", passphrase: "合言葉"};
+  $("#picker-mode").textContent = pickerLabels[mode];
   $("#generation-picker").dataset.mode = mode;
   for (const box of boxes) box.checked = selected.includes(Number(box.value));
   $("#saved-rounds").open = false;
   renderHistory();
   updatePicker();
+  if (mode === "passphrase") updatePassphrase();
 }
 genOptions.onchange = updatePicker;
 $("#select-all").onclick = () => {
@@ -146,11 +187,17 @@ $("#random-generations").onclick = () => {
 };
 $("#start").onclick = () => {
   if (refreshDay()) return;
+  if (mode === "passphrase" && (!phraseHash || phraseText !== normalizePassphrase(phraseInput.value))) {
+    updatePassphrase();
+    return;
+  }
   const selectedMode = mode;
-  const scope = createPuzzle(selectedGenerations());
-  withLock(progressKey(mode, scope.id), () => {
-    if (game || mode !== selectedMode || selectedGenerations().join("-") !== scope.id || refreshDay()) return;
-    puzzle = scope;
+  const storageMode = selectedStorageMode();
+  const scope = pickerPuzzle(selectedGenerations());
+  withLock(progressKey(storageMode, scope.id), () => {
+    if (game || mode !== selectedMode || selectedStorageMode() !== storageMode ||
+        selectedGenerations().join("-") !== scope.id || refreshDay()) return;
+    puzzle = {...scope, storageMode, phrase: mode === "passphrase" ? phraseText : ""};
     $("#generation-picker").hidden = true;
     $("#round").hidden = false;
     load();
@@ -161,7 +208,7 @@ $("#change-generations").onclick = () => {
   showPicker(puzzle.included);
   $("#picker-title").focus();
 };
-const key = () => progressKey(mode, puzzle.id);
+const key = () => progressKey(puzzle.storageMode, puzzle.id);
 async function withLock(storageKey, action) {
   let entered = false;
   try {
@@ -188,25 +235,33 @@ function changeRound(action) {
   });
 }
 function save() {
-  writeProgress(mode, puzzle.id, game);
+  writeProgress(puzzle.storageMode, puzzle.id, game);
   renderSaveStatus();
 }
 function renderSaveStatus() {
-  $("#save-status").textContent = inMemoryOnly(mode, puzzle.id)
+  $("#save-status").textContent = inMemoryOnly(puzzle.storageMode, puzzle.id)
     ? "このブラウザに記録を保存できません。続けるには、このページを開いたままにしてください。" : "";
 }
 function load(fresh = false) {
   if ($("#give-up-dialog").open) $("#give-up-dialog").close();
   assistOpen = false;
   day = japanDay();
-  const dailyAnswer = puzzle.dailyAnswer(day);
-  const {round: prior, legacy: importingLegacy} = readProgress(mode, puzzle.id);
+  const {round: prior, legacy: importingLegacy} = readProgress(puzzle.storageMode, puzzle.id);
   if (!fresh && validRound(prior, puzzle)) {
     game = prior;
     if (importingLegacy) save();
   } else {
-    const pool = puzzle.candidates.filter(n => n !== dailyAnswer && n !== prior?.answer);
-    game = {day, answer:mode === "daily" ? dailyAnswer : pool[Math.floor(Math.random()*pool.length)], guesses:[]};
+    if (mode === "passphrase") {
+      game = {answer: puzzle.answer, guesses: []};
+    } else {
+      const dailyAnswer = puzzle.dailyAnswer(day);
+      let answer = dailyAnswer;
+      if (mode === "practice") {
+        const pool = puzzle.candidates.filter(n => n !== dailyAnswer && n !== prior?.answer);
+        answer = pool[Math.floor(Math.random() * pool.length)];
+      }
+      game = {day, answer, guesses: []};
+    }
     save();
   }
   wordInput.value = "";
@@ -218,7 +273,7 @@ const won = () => game.guesses.includes(game.answer);
 const gaveUp = () => mode === "practice" && game.gaveUp === true;
 const over = () => won() || game.guesses.length >= 10 || gaveUp();
 function syncRound() {
-  const {round} = readProgress(mode, puzzle.id);
+  const {round} = readProgress(puzzle.storageMode, puzzle.id);
   if (JSON.stringify(round) === JSON.stringify(game)) return false;
   const answer = game.answer;
   const draft = wordInput.value;
@@ -312,8 +367,10 @@ function render() {
   $("#copy-status").textContent = "";
   renderSuggestions();
   $("#scope-label").textContent = puzzle.label;
-  $("#title").textContent = mode === "daily" ? "今日の問題" : "練習問題";
-  $("#date").textContent = mode === "daily" ? day.replaceAll("-", " / ") : "ランダム出題";
+  $("#title").textContent = mode === "daily" ? "今日の問題" : modeLabels[mode] + "問題";
+  $("#date").textContent = mode === "passphrase" ? "合言葉「" + puzzle.phrase + "」"
+    : mode === "daily" ? day.replaceAll("-", " / ") : "ランダム出題";
+  $("#change-generations").textContent = mode === "passphrase" ? "世代・合言葉を変更" : "世代を変更";
   $("#count").textContent = game.guesses.length + " / 10 回";
   $("#board").replaceChildren();
   const bestMarks = new Map();
@@ -354,7 +411,7 @@ function render() {
     ? (won() ? game.guesses.length + "回で正解！ " : "正解は ") + game.answer
     : "";
 }
-for (const m of ["daily", "practice"]) {
+for (const m of Object.keys(modeLabels)) {
   $("#" + m).onclick = () => {
     if (mode === m) {
       refreshDay();
@@ -436,7 +493,8 @@ $("#help").onclick = () => $("#help-dialog").showModal();
 $("#close").onclick = () => $("#help-dialog").close();
 $("#share").onclick = async () => {
   const copiedGame = game;
-  const title = "ポケモンワードル "+(mode === "daily" ? day : "練習")+" "+puzzle.label+" "+(won()?game.guesses.length:"X")+"/10";
+  const challenge = mode === "passphrase" ? "合言葉「" + puzzle.phrase + "」" : mode === "daily" ? day : "練習";
+  const title = "ポケモンワードル "+challenge+" "+puzzle.label+" "+(won()?game.guesses.length:"X")+"/10";
   const rows = game.guesses.map(guess => judge(game.answer, guess).map(mark => colors[mark]).join(""));
   if (game.assistUsed) {
     if (Number.isInteger(game.assistAt) && game.assistAt >= 0 && game.assistAt <= rows.length) {

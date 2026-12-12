@@ -4,11 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#193d36"><title>ポケモンワードル</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=9">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=10">
 </head><body>
 <header><div class="bar"><span class="logo" aria-hidden="true">▦</span><strong>ポケモンワードル</strong><button id="help" aria-haspopup="dialog" aria-controls="help-dialog">？ 遊び方</button></div></header>
 <main><aside><h1>ポケモン<br>ワードル<span>。</span></h1><p>文字と位置を手がかりに、<br>5文字のポケモンを当てよう。</p>
-<div class="modes" role="group" aria-label="ゲームモード"><button id="daily">日替わり</button><button id="practice">練習</button></div>
+<div class="modes" role="group" aria-label="ゲームモード"><button id="daily">日替わり</button><button id="practice">練習</button><button id="passphrase">合言葉</button></div>
 <small>第1〜第9世代 ｜ 5文字 ｜ 10回まで</small></aside>
 <section class="game">
 <div id="generation-picker" data-mode="daily">
@@ -17,11 +17,17 @@
   <p id="picker-note">
     <span class="daily-note">同じ日に同じ世代を選ぶと、みんな同じ問題に挑戦できます。</span>
     <span class="practice-note">選んだ世代からランダムで出題します。</span>
+    <span class="passphrase-note">同じ世代と同じ合言葉で、友達と同じ問題に挑戦できます。</span>
   </p>
   <fieldset class="gen-options" aria-labelledby="picker-title" id="gen-options"></fieldset>
   <div class="selection-tools">
     <button type="button" id="select-all">全世代を選択</button>
     <button type="button" id="random-generations">世代おまかせ</button>
+  </div>
+  <div class="passphrase-field">
+    <label for="passphrase-input">友達と決めた合言葉</label>
+    <input id="passphrase-input" type="text" required placeholder="例：ポケモン最高！" aria-describedby="passphrase-hint" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <small id="passphrase-hint">前後の空白は無視します。「！」と「!」は別の合言葉になります。</small>
   </div>
   <div class="picker-actions"><span id="pool-count" role="status"></span><button type="button" id="start" disabled>この世代で始める</button></div>
   <details id="saved-rounds" hidden>
@@ -83,9 +89,11 @@
   <h3>文字の判定表と補助</h3>
   <p>判定表はいつでも確認できます。同じ文字は、位置一致・位置違い・一致なしの順で最も強い判定を表示します。</p>
   <p>「補助」は1問につき1回、これまでの判定に合う候補を表示します。候補を押すと入力欄に入ります。次の回答を確定するまでは何度でも見返せます。結果をコピーすると、補助を使った位置も記録されます。</p>
-  <h3>日替わりと練習</h3>
+  <h3>日替わり・練習・合言葉</h3>
   <p>日替わりは日本時間の午前0時に更新します。同じ日付・同じ世代の組み合わせなら全員同じ答えです。組み合わせを選び直すと、その日の続きから遊べます。</p>
   <p>練習は何問でも遊べます。「諦める」で正解と残りの候補数を確認できます。</p>
+  <p>友達ともう一戦したいときは「合言葉」を選びます。それぞれの端末で同じ世代を選び、同じ合言葉を入力して始めると、日付に関係なく同じ答えになります。</p>
+  <p>同じ合言葉を入力し直すと、プレイ履歴から自分の続きを開けます。「結果をコピー」には、選んだ世代と合言葉も入ります。</p>
   </div>
 </dialog>
 <dialog id="give-up-dialog" aria-labelledby="give-up-title">
@@ -93,4 +101,4 @@
   <p>練習を終了し、正解と残りの候補数を表示します。</p>
   <div class="actions"><button id="keep-playing" autofocus>続ける</button><button id="reveal">諦めて答えを見る</button></div>
 </dialog>
-<script type="module" src="app.js?v=9"></script></body></html>
+<script type="module" src="app.js?v=10"></script></body></html>
